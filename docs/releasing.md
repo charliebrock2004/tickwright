@@ -12,8 +12,8 @@ Releases are made by a maintainer. Nothing is published automatically from a pus
 
 ## One-time setup for NuGet Trusted Publishing
 
-1. On nuget.org: your account → **Trusted Publishing** → add a policy for repository owner `charliebrock2004`, repository `tickwright`, workflow file `release.yml`, environment `nuget`.
-2. In GitHub: Settings → Secrets and variables → Actions → **Variables** → `NUGET_USER` = the nuget.org account name.
+1. On nuget.org: your user name → **Trusted Publishing** → add a policy: repository owner `charliebrock2004`, repository `tickwright`, workflow file `release.yml` (file name only), environment `nuget`. Its package scope must allow **pushing new packages** (the first release creates the four IDs), limited to the glob `Tickwright.*`. A policy created while the repository is private is only temporarily active for 7 days, so create it after the repository is public.
+2. In GitHub: Settings → Secrets and variables → Actions → **Variables** → `NUGET_USER` = the nuget.org profile name (not your email address).
 3. In GitHub: Settings → Environments → `nuget` with yourself as required reviewer and deployments limited to `main`.
 
 No NuGet API key is stored in the repository, its secrets or the workflow.
