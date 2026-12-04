@@ -1,5 +1,7 @@
 # Tickwright
 
+[![ci](https://github.com/charliebrock2004/tickwright/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/charliebrock2004/tickwright/actions/workflows/ci.yml) [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-blue.svg)](LICENSE) **Documentation: [tickwright-docs.vercel.app](https://tickwright-docs.vercel.app)**
+
 Small, engine-independent C# building blocks for **server-authoritative multiplayer games and fixed-step simulations**.
 
 Tickwright gives you the parts most multiplayer projects end up writing by hand, tested and documented:
@@ -152,6 +154,8 @@ Every claim below is backed by tests in [`tests/`](tests).
 - **Security scope.** `MovementValidator` stops speed, teleport, fly and wall-clip cheats against walls the server knows about. It trusts the client's collision with geometry the server does not model. `StateHasher` and `DeterministicRandom` are not cryptographic.
 
 ## Documentation
+
+The documentation website is **[tickwright-docs.vercel.app](https://tickwright-docs.vercel.app)**: guides, examples and an [API reference](https://tickwright-docs.vercel.app/api/) generated from the XML documentation, with every code sample compiled and run in CI. Its source is in [`website/`](website). The same material is also available as Markdown in this repository:
 
 - [Getting started](docs/getting-started.md)
 - [Architecture](docs/architecture.md), with diagrams

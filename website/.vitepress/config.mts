@@ -9,10 +9,12 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: false,
   srcExclude: ['README.md'],
+  sitemap: { hostname: 'https://tickwright-docs.vercel.app' },
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
     ['meta', { name: 'theme-color', content: '#3f6ad8' }],
     ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:url', content: 'https://tickwright-docs.vercel.app/' }],
     ['meta', { property: 'og:title', content: 'Tickwright' }],
     ['meta', { property: 'og:description', content: 'Fixed-step simulation, server authority, movement validation, networking helpers and replay verification for .NET games.' }],
   ],
