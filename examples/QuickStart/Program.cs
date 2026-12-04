@@ -4,6 +4,7 @@ using Tickwright;
 using Tickwright.Authority;
 using Tickwright.Networking;
 
+// #region host
 // 1. Host the rules at a fixed 20 Hz.
 var world = new World();
 var host = new AuthorityHost<Move>(world, new TickRate(20));
@@ -12,7 +13,9 @@ host.Join("player-1");
 // 2. Connect a client through the same contract a network transport would use.
 using var client = new LoopbackEndpoint<Move, Vector3, string>(
     host, "player-1", protocolVersion: 1, buildSnapshot: (id, tick) => world.PositionOf(id));
+// #endregion host
 
+// #region loop
 // 3. Run two seconds of 60 fps frames. The client claims it walks 3 m/s along X,
 //    and on its 30th send it tries to teleport 50 m ahead.
 var sendClock = new SendClock(new TickRate(20));
@@ -36,7 +39,9 @@ for (int frame = 0; frame < 120; frame++)
 Console.WriteLine($"Server tick: {client.ServerTick}");
 Console.WriteLine($"Server says the player is at x = {client.Latest.X:0.00}");
 Console.WriteLine($"Refused claims: {string.Join(", ", world.Refused)}");
+// #endregion loop
 
+// #region world
 // The rules. Only this class changes state.
 sealed class World : IAuthoritativeSimulation<Move>
 {
@@ -68,6 +73,9 @@ sealed class World : IAuthoritativeSimulation<Move>
 
     public Vector3 PositionOf(string id) => _bodies[id].Position;
 }
+// #endregion world
 
+// #region intent
 // What the client asks for each tick: "I am here now."
 readonly record struct Move(Vector3 Claim);
+// #endregion intent

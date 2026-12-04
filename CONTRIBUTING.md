@@ -13,7 +13,7 @@ Thank you for helping. Tickwright aims to stay small, well tested and easy to re
 You need the [.NET 8 SDK](https://dotnet.microsoft.com/download) (8.0.100 or newer). No other tools, accounts or services are required.
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/charliebrock2004/tickwright.git
 cd tickwright
 dotnet build -c Release
 dotnet test -c Release
@@ -30,8 +30,13 @@ dotnet format --verify-no-changes          # formatting and style (run `dotnet f
 dotnet run --project examples/QuickStart -c Release
 dotnet run --project examples/BasicSimulation -c Release
 dotnet run --project examples/MultiplayerExample -c Release
+dotnet run --project examples/DocSnippets -c Release       # every code sample on the website
 dotnet pack -c Release -o artifacts        # package validation
 ```
+
+## Documentation website
+
+The site in `website/` is built with VitePress (Node.js 20 or later): `cd website && npm ci && npm run docs:dev`. Code samples are imported from the example projects, so add a sample to `examples/DocSnippets` inside a `// #region name` block instead of pasting code into a page. If you change a public API or its XML documentation, regenerate the API pages with `dotnet run --project tools/ApiDocGen -c Release -- website/api` and commit them; CI checks they are current.
 
 ## Rules for library code (`src/`)
 

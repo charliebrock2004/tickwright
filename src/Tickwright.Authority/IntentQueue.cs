@@ -9,7 +9,7 @@ namespace Tickwright.Authority
     /// <returns>The single intent the tick should apply.</returns>
     public delegate TIntent IntentMerge<TIntent>(TIntent older, TIntent newer);
 
-    /// <summary>One participant's slot in an tick's intent frame (see <see cref="IntentQueue{TIntent}.TakeFrame"/>).</summary>
+    /// <summary>One participant's slot in a tick's intent frame (see <see cref="IntentQueue{TIntent}.TakeFrame"/>).</summary>
     public readonly struct ParticipantIntent<TIntent>
     {
         /// <summary>Creates a slot.</summary>

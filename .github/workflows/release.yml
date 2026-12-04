@@ -98,7 +98,7 @@ jobs:
       - run: dotnet test -c Release --no-build
       - name: examples
         run: |
-          for e in QuickStart BasicSimulation MultiplayerExample; do dotnet run --project "examples/$e" -c Release --no-build; done
+          for e in QuickStart BasicSimulation MultiplayerExample DocSnippets; do dotnet run --project "examples/$e" -c Release --no-build; done
       - run: dotnet pack -c Release --no-build -o artifacts
       - name: validate packages
         run: bash scripts/validate-packages.sh artifacts "${{ steps.version.outputs.version }}"

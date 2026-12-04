@@ -25,4 +25,4 @@ Out of scope: `StateHasher` and `DeterministicRandom` are documented as non-cryp
 
 ## Handling secrets
 
-This repository contains no credentials and needs none to build or test. CI uses no secrets except an optional, environment-protected NuGet key for releases.
+This repository contains no credentials and needs none to build or test. CI uses no secrets. Releases publish to NuGet with Trusted Publishing: GitHub issues a short-lived token to the protected release job, and no long-lived NuGet key is stored anywhere.

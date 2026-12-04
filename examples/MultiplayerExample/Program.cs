@@ -21,9 +21,11 @@ const int Ticks = 600;
 var rate = new TickRate(20);
 var network = new LinkConditions { Latency = 0.08, Jitter = 0.03, Loss = 0.02f, Ordered = true };
 
+// #region record
 var world = new World();
 var recorder = new RecordingSimulation<Move>(world, world.Hash);
 var host = new AuthorityHost<Move>(recorder, rate);
+// #endregion record
 
 var players = new[]
 {
@@ -61,9 +63,11 @@ foreach (var player in players)
     Console.WriteLine($"  {player.Id,-8} server x = {world.PositionOf(player.Id).X,6:0.00} m, snapped back {player.Snaps,3} times, refusals: {string.Join(", ", refusals)}");
 }
 
+// #region replay
 var fresh = new World();
 var report = ReplayVerifier.Verify(recorder.Ticks, fresh, fresh.Hash);
 Console.WriteLine("  " + report);
+// #endregion replay
 
 bool ok = report.Matched
     && !world.Refusals.Any(r => r.Id == "alice")
@@ -82,6 +86,7 @@ static class Wire
 /// <summary>The intent: where the client says it is now.</summary>
 readonly record struct Move(Vector3 Claim);
 
+// #region world
 /// <summary>The authoritative world. Only this class changes positions.</summary>
 sealed class World : IAuthoritativeSimulation<Move>
 {
@@ -128,6 +133,7 @@ sealed class World : IAuthoritativeSimulation<Move>
         return hasher.Value;
     }
 }
+// #endregion world
 
 /// <summary>A client and its two network links. Prediction, sending and reconciliation live here.</summary>
 sealed class Client
@@ -185,6 +191,7 @@ sealed class Client
 
     public void SendSnapshot(Vector3 serverPosition, int applied, double now) => _down.Send((serverPosition, applied), now);
 
+    // #region reconcile
     public void Reconcile(double now)
     {
         _snapshots.Clear();
@@ -203,4 +210,5 @@ sealed class Client
             }
         }
     }
+    // #endregion reconcile
 }

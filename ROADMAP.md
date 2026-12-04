@@ -6,13 +6,14 @@ Priorities, not promises. Items move when someone needs them; tell us in an issu
 
 Everything in the [changelog](CHANGELOG.md): stepping, authority host, movement validation, lag-compensation buffer, interest filtering, loopback endpoint, reconciliation, interpolation, simulated network, replay verification.
 
+Since 0.1.0-preview.1: a documentation website with guides and an API reference generated from the XML documentation, with every code sample compiled and run in CI.
+
 ## 0.2: proving it in real engines
 
 - Verified Unity sample (editor and IL2CPP player build) with conversion helpers in a separate `Tickwright.Unity` package.
 - Godot 4 (C#) sample.
 - BenchmarkDotNet suite for per-tick paths, with results published in the docs; allocation tests in CI.
 - Recording serialisation (save a session to a file, replay it in a test).
-- Generated HTML API reference (DocFX) published with GitHub Pages.
 
 ## 0.3: networking adapters
 

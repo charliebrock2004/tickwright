@@ -34,6 +34,7 @@ jobs:
           dotnet run --project examples/QuickStart -c Release --no-build
           dotnet run --project examples/BasicSimulation -c Release --no-build
           dotnet run --project examples/MultiplayerExample -c Release --no-build
+          dotnet run --project examples/DocSnippets -c Release --no-build
       - run: dotnet pack -c Release --no-build -o artifacts
       - name: validate packages
         if: matrix.os == 'ubuntu-latest'   # the script uses GNU grep and unzip
@@ -83,3 +84,30 @@ jobs:
         run: |
           test -f LICENSE && test -f NOTICE
           grep -q "<PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>" Directory.Build.props
+
+  docs:
+    name: documentation site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          global-json-file: global.json
+      - run: dotnet build -c Release
+      - name: every code sample on the site compiles and behaves as described
+        run: dotnet run --project examples/DocSnippets -c Release --no-build
+      - name: API reference matches the code and its XML documentation
+        run: |
+          dotnet run --project tools/ApiDocGen -c Release --no-build -- website/api
+          if [ -n "$(git status --porcelain -- website/api)" ]; then
+            git diff -- website/api
+            echo "::error::website/api is out of date. Run: dotnet run --project tools/ApiDocGen -c Release -- website/api"
+            exit 1
+          fi
+      - name: build the site and check links (runner's Node.js, no extra action)
+        working-directory: website
+        run: |
+          node --version
+          npm ci --no-fund
+          npm audit --omit=dev
+          npm run docs:check
