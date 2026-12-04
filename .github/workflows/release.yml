@@ -1,82 +1,204 @@
 name: release
 
-# Manual only. Run it from the branch to release (normally main). It checks that the tag matches the
-# version in Directory.Build.props, builds and tests that commit, creates the tag if it does not
-# exist yet, attaches packages to a DRAFT GitHub release, and pushes to
-# NuGet only when `publish` is true and a maintainer approves the protected `nuget` environment.
+# Manual only: Actions → release → Run workflow, from `main`.
 #
-# Authentication, in order of preference:
-#  1. NuGet Trusted Publishing (OIDC): set the repository variable NUGET_USER to the nuget.org
-#     account name and add a trusted publishing policy for this repository and `release.yml` on
-#     nuget.org. No long-lived key is stored anywhere.
-#  2. Fallback: an API key scoped to Tickwright.* stored as the `NUGET_API_KEY` secret of the
-#     `nuget` environment.
+#   publish = false  → build, test, validate, tag and a DRAFT GitHub release. Safe to repeat.
+#   publish = true   → the same, then (after a maintainer approves the protected `nuget`
+#                      environment) push to nuget.org, wait until nuget.org serves every package,
+#                      and only then publish the GitHub release.
+#
+# Re-running is idempotent: the tag is created once and never moved; later runs build the tagged
+# commit and replace the draft's files, and `--skip-duplicate` stops a version being pushed twice.
+# A version that is already published on GitHub is never rebuilt.
+#
+# NuGet authentication uses Trusted Publishing (GitHub OIDC → short-lived key). Requirements:
+#   * a trusted publishing policy on nuget.org for this repository, workflow `release.yml` and
+#     environment `nuget`;
+#   * the repository variable NUGET_USER = the nuget.org account (or organisation) name.
+# No long-lived NuGet key is stored anywhere.
+#
+# Actions are pinned to commit SHAs where the SHA was verified from this repository's CI logs;
+# download-artifact (GitHub) and NuGet/login (NuGet team) are first-party and pinned to a major
+# version until Dependabot proposes SHA pins.
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag to release, e.g. v0.1.0-preview.1"
+        description: "Version tag, e.g. v0.1.0-preview.1 (must match Directory.Build.props)"
         required: true
       publish:
-        description: "Push packages to NuGet.org"
+        description: "Publish to nuget.org after approval"
         type: boolean
         default: false
 
-permissions:
-  contents: write
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  TAG: ${{ inputs.tag }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      version: ${{ steps.version.outputs.version }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
     env:
       CI: "true"
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/checkout@v7
-      - name: tag matches project version
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: choose the commit to release
+        id: commit
+        run: |
+          case "$TAG" in v[0-9]*) ;; *) echo "::error::Tag must look like v1.2.3 or v1.2.3-preview.1"; exit 1;; esac
+          state=$(gh release view "$TAG" --json isDraft --jq 'if .isDraft then "draft" else "published" end' 2>/dev/null || echo none)
+          if [ "$state" = published ]; then
+            echo "::error::Release $TAG is already published; bump the version for a new release."
+            exit 1
+          fi
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            sha=$(git rev-list -n 1 "$TAG")
+            echo "Tag $TAG exists at $sha; building that commit."
+            git checkout -q "$sha"
+          else
+            if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+              echo "::error::Start a new release from main (this run is on $GITHUB_REF)."
+              exit 1
+            fi
+            sha=$GITHUB_SHA
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: tag matches project version and changelog
+        id: version
         run: |
           prefix=$(grep -oP '(?<=<VersionPrefix>)[^<]+' Directory.Build.props)
           suffix=$(grep -oP '(?<=<VersionSuffix>)[^<]*' Directory.Build.props || true)
-          expected="v${prefix}${suffix:+-$suffix}"
-          if [ "${{ inputs.tag }}" != "$expected" ]; then echo "Tag ${{ inputs.tag }} does not match version $expected" >&2; exit 1; fi
-      - uses: actions/setup-dotnet@v6
+          version="${prefix}${suffix:+-$suffix}"
+          if [ "$TAG" != "v$version" ]; then echo "::error::Tag $TAG does not match project version v$version"; exit 1; fi
+          grep -q "^## \[$version\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "prerelease=$([ -n "$suffix" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
       - run: dotnet build -c Release
       - run: dotnet test -c Release --no-build
+      - name: examples
+        run: |
+          for e in QuickStart BasicSimulation MultiplayerExample; do dotnet run --project "examples/$e" -c Release --no-build; done
       - run: dotnet pack -c Release --no-build -o artifacts
-      - uses: actions/upload-artifact@v7
+      - name: validate packages
+        run: bash scripts/validate-packages.sh artifacts "${{ steps.version.outputs.version }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: packages
           path: artifacts
-      - name: draft GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ inputs.tag }}" artifacts/* --draft --prerelease --target "${{ github.sha }}" --title "Tickwright ${{ inputs.tag }}" --notes-file .github/RELEASE_NOTES.md
+          if-no-files-found: error
 
-  publish:
-    if: inputs.publish
+  github-release:
     needs: build
     runs-on: ubuntu-latest
-    environment: nuget
     permissions:
-      id-token: write
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SHA: ${{ needs.build.outputs.sha }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ needs.build.outputs.sha }}
+          persist-credentials: false
       - uses: actions/download-artifact@v8
         with:
           name: packages
           path: artifacts
-      - uses: actions/setup-dotnet@v6
+      - name: tag (created once, never moved)
+        run: |
+          existing=$(gh api "repos/$GH_REPO/git/ref/tags/$TAG" --jq .object.sha 2>/dev/null || true)
+          if [ -z "$existing" ]; then
+            gh api -X POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" >/dev/null
+            echo "Created tag $TAG at $SHA"
+          elif [ "$existing" != "$SHA" ]; then
+            echo "::error::Tag $TAG points at $existing, not $SHA"; exit 1
+          fi
+      - name: draft release
+        run: |
+          pre=""; [ "${{ needs.build.outputs.prerelease }}" = true ] && pre="--prerelease"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --clobber
+            echo "Updated the files of draft release $TAG"
+          else
+            gh release create "$TAG" artifacts/* --draft $pre --verify-tag --title "Tickwright $TAG" --notes-file .github/RELEASE_NOTES.md
+          fi
+
+  publish:
+    if: inputs.publish
+    needs: [build, github-release]
+    runs-on: ubuntu-latest
+    environment: nuget
+    permissions:
+      id-token: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      NUGET_USER: ${{ vars.NUGET_USER }}
+    steps:
+      - name: check configuration
+        run: |
+          if [ -z "$NUGET_USER" ]; then echo "::error::Set the NUGET_USER repository variable (see the top of release.yml)"; exit 1; fi
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: artifacts
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           dotnet-version: "8.0.x"
       - name: NuGet trusted publishing login
         id: login
-        if: vars.NUGET_USER != ''
         uses: NuGet/login@v1
         with:
           user: ${{ vars.NUGET_USER }}
       - name: push
         env:
-          NUGET_KEY: ${{ steps.login.outputs.NUGET_API_KEY || secrets.NUGET_API_KEY }}
+          NUGET_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+      - name: wait until nuget.org serves every package
         run: |
-          if [ -z "$NUGET_KEY" ]; then echo "No NuGet credential configured" >&2; exit 1; fi
-          dotnet nuget push "artifacts/*.nupkg" --api-key "$NUGET_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          for id in tickwright.core tickwright.authority tickwright.networking tickwright.diagnostics; do
+            found=""
+            for _ in $(seq 1 60); do
+              if curl -fsS "https://api.nuget.org/v3-flatcontainer/$id/index.json" 2>/dev/null | grep -qi "\"${VERSION}\""; then
+                echo "$id $VERSION is available"; found=1; break
+              fi
+              sleep 30
+            done
+            [ -n "$found" ] || { echo "::error::$id $VERSION did not appear on nuget.org within 30 minutes"; exit 1; }
+          done
+
+  finalize:
+    needs: [build, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: publish the GitHub release
+        run: |
+          if [ "${{ needs.build.outputs.prerelease }}" = true ]; then flags="--prerelease"; else flags="--prerelease=false --latest"; fi
+          # shellcheck disable=SC2086 # $flags holds several options
+          gh release edit "$TAG" --draft=false $flags

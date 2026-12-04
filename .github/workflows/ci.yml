@@ -21,8 +21,8 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
       - run: dotnet restore
@@ -35,13 +35,20 @@ jobs:
           dotnet run --project examples/BasicSimulation -c Release --no-build
           dotnet run --project examples/MultiplayerExample -c Release --no-build
       - run: dotnet pack -c Release --no-build -o artifacts
+      - name: validate packages
+        if: matrix.os == 'ubuntu-latest'   # the script uses GNU grep and unzip
+        shell: bash
+        run: |
+          prefix=$(grep -oP '(?<=<VersionPrefix>)[^<]+' Directory.Build.props)
+          suffix=$(grep -oP '(?<=<VersionSuffix>)[^<]*' Directory.Build.props || true)
+          bash scripts/validate-packages.sh artifacts "${prefix}${suffix:+-$suffix}"
       - name: coverage summary
         if: matrix.os == 'ubuntu-latest'
         run: |
           dotnet tool install -g dotnet-reportgenerator-globaltool
           reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:coverage/report -reporttypes:"MarkdownSummaryGithub;Html"
           cat coverage/report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: matrix.os == 'ubuntu-latest'
         with:
           name: packages-and-coverage
@@ -53,8 +60,8 @@ jobs:
     name: format and dependency audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
         with:
           global-json-file: global.json
       - run: dotnet format --verify-no-changes
@@ -62,11 +69,16 @@ jobs:
         run: |
           dotnet restore
           dotnet list package --vulnerable --include-transitive 2>&1 | tee audit.txt
-          ! grep -E "Critical|High|Moderate|Low" audit.txt
+          if grep -E "Critical|High|Moderate|Low" audit.txt; then exit 1; fi
       - name: no game, infrastructure or secret material
         run: |
-          ! grep -rniE "Veyr\.|com\.veyrmarch|supabase|vercel|peakswift" src tests examples
-          ! grep -rnE "sb_secret_|sk_live_|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|oy2[a-z0-9]{40,}|BEGIN [A-Z ]*PRIVATE KEY" --exclude-dir=.git --exclude-dir=bin --exclude-dir=obj --exclude=ci.yml .
+          if grep -rniE "Veyr\.|com\.veyrmarch|supabase|vercel|peakswift" src tests examples; then exit 1; fi
+          if grep -rnE "sb_secret_|sk_live_|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{30,}|oy2[a-z0-9]{40,}|BEGIN [A-Z ]*PRIVATE KEY" --exclude-dir=.git --exclude-dir=bin --exclude-dir=obj --exclude=ci.yml .; then exit 1; fi
+      - name: lint workflows and scripts (actionlint + shellcheck)
+        run: |
+          python3 -m pip install --quiet --user actionlint-py==1.7.12.25 shellcheck-py==0.11.0.1
+          actionlint .github/workflows/*.yml
+          shellcheck scripts/*.sh
       - name: licence metadata
         run: |
           test -f LICENSE && test -f NOTICE
