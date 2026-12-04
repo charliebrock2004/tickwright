@@ -1,0 +1,36 @@
+<Project>
+  <!--
+    Shared settings for every project in the repository.
+
+    Libraries target netstandard2.1 (Unity 2021.2+ and Unity 6 can consume them) and net8.0.
+    The language version is pinned to C# 9 because that is the newest version Unity's compiler
+    accepts; anything newer would make the source unusable inside a Unity project.
+  -->
+  <PropertyGroup>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest</AnalysisLevel>
+    <AnalysisMode>Default</AnalysisMode>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>preview.1</VersionSuffix>
+    <Authors>The Tickwright Authors</Authors>
+    <Company>The Tickwright Authors</Company>
+    <Product>Tickwright</Product>
+    <Copyright>Copyright 2026 The Tickwright Authors</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/charliebrock2004/tickwright</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/charliebrock2004/tickwright</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageTags>gamedev;multiplayer;netcode;simulation;fixed-timestep;server-authoritative;unity</PackageTags>
+  </PropertyGroup>
+</Project>
