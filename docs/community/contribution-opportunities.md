@@ -1,6 +1,6 @@
 # Contribution opportunities
 
-Each item is real, scoped work. When the public repository opens, these become issues with acceptance criteria. Size: S (an evening), M (a weekend), L (a few weekends).
+Each item is real, scoped work. The first ones are open as issues with acceptance criteria: [good first issues](https://github.com/charliebrock2004/tickwright/labels/good%20first%20issue) and [help wanted](https://github.com/charliebrock2004/tickwright/labels/help%20wanted). Size: S (an evening), M (a weekend), L (a few weekends).
 
 ## Good first issues
 

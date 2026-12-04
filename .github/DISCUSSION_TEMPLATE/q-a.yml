@@ -1,0 +1,25 @@
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for asking. Answers that help one person usually help others, so questions here are welcome.
+        For a bug, open an issue instead; for a security problem, follow SECURITY.md and do not post details publicly.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: The game or tool, and the part Tickwright plays in it.
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried?
+      description: A short code sample helps most. Remove anything private.
+      render: csharp
+  - type: input
+    id: setup
+    attributes:
+      label: Tickwright version, .NET or Unity version, OS
+      placeholder: "0.1.0-preview.1, .NET 8, Windows 11"

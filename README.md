@@ -13,6 +13,10 @@ Tickwright gives you the parts most multiplayer projects end up writing by hand,
 
 It is not a game engine, a physics engine or a transport. It works alongside whichever of those you already use: Unity, Godot (C#), MonoGame, Stride, a console server, or plain tests.
 
+**Who it is for:** C# developers building online games or simulations where the server must be the source of truth: co-op and competitive games, MMO-style prototypes, persistent worlds, and the tests around them.
+
+**Why use it:** server authority is easy to describe and fiddly to get right. Clients must feel instant, so they predict their own movement; the server must not trust them, so it checks every claim; and none of it can be debugged without reproducible runs. Tickwright packages those three pieces as small, tested, dependency-free types that fit into the engine and transport you already have, instead of a framework you have to build around.
+
 > **Status: 0.1.0-preview.1.** The API may change before 1.0. Licensed under the [Apache License 2.0](LICENSE).
 
 ## Packages
@@ -28,14 +32,14 @@ Every package targets **.NET Standard 2.1** and **.NET 8**, is written in **C# 9
 
 ## Install
 
-Once published to NuGet:
+From NuGet (the first release, `0.1.0-preview.1`, is being prepared; these commands work once it appears on [nuget.org](https://www.nuget.org/packages?q=Tickwright)):
 
 ```bash
 dotnet add package Tickwright.Networking --prerelease   # brings in Authority and Core
 dotnet add package Tickwright.Diagnostics --prerelease  # optional: timings and replay checks
 ```
 
-Until then, build the packages locally and install from the folder (verified with a fresh `dotnet new console` project):
+Or build the packages yourself and install from the folder (verified with a fresh `dotnet new console` project):
 
 ```bash
 # in a clone of this repository
@@ -92,6 +96,40 @@ readonly record struct Move(Vector3 Claim);
 
 The full walkthrough is [`docs/getting-started.md`](docs/getting-started.md).
 
+## How it works
+
+### Server-authoritative movement
+
+Clients move their own character for instant feedback and send the resulting position as a **claim**. Each tick the server refills a per-player movement budget and checks the claim against it:
+
+```csharp
+MovementValidator.Refill(ref budget, limits);                       // once per tick
+var check = MovementValidator.Validate(ref budget, position, claim, limits, walls);
+position = check.Position;                                          // accepted claim, or where the player really is
+if (check.Verdict != MoveVerdict.Accepted) { /* tell the client to snap back */ }
+```
+
+The budget tolerates jitter and bunched packets (unused movement carries over briefly) but not speed hacks, teleports, flying or passing through walls the server knows about. See the [movement validation guide](docs/guides/movement-validation.md).
+
+### Networking contract
+
+A client only ever talks to an `ISimEndpoint<TIntent, TSnapshot, TEvent>`: it sends numbered `IntentEnvelope`s and reads the latest snapshot and events. `LoopbackEndpoint` implements it in-process for single-player, tests and local servers; your transport (UDP, WebSockets, a relay) implements it for real networking. The authority checks the protocol version, refuses stale sequence numbers, and binds each endpoint to one participant when it joins, so a message can never speak for someone else. On the client, `SendClock` paces sends, `Reconciler` decides whether to ignore, smooth or snap a server correction, and `SnapshotBuffer` interpolates remote players. `SimulatedLink` adds seeded latency, jitter and loss for tests. See [bring your own transport](docs/guides/networking.md).
+
+### Recording and replay
+
+Wrap your simulation in `RecordingSimulation` to capture every tick's joins, leaves, intents and a hash of your state; replay the recording into a fresh instance to prove the run is deterministic, or find the first tick where it is not:
+
+```csharp
+var recorder = new RecordingSimulation<Move>(world, world.Hash);
+var host = new AuthorityHost<Move>(recorder, new TickRate(20));
+// ... run the session ...
+var fresh = new World();
+var report = ReplayVerifier.Verify(recorder.Ticks, fresh, fresh.Hash);
+Console.WriteLine(report);   // "Replay matched over 600 ticks." or the diverging tick and both hashes
+```
+
+See [determinism and replay](docs/guides/determinism-and-replay.md).
+
 ## Examples
 
 | Example | Shows | Run |
@@ -134,7 +172,7 @@ dotnet pack -c Release -o artifacts     # NuGet packages, with package validatio
 
 ## Contributing
 
-Contributions are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md), the [roadmap](ROADMAP.md) and issues labelled `good first issue`. Please read the [code of conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [`SECURITY.md`](SECURITY.md).
+Contributions are welcome. Start with [`CONTRIBUTING.md`](CONTRIBUTING.md), then pick an issue labelled [`good first issue`](https://github.com/charliebrock2004/tickwright/labels/good%20first%20issue) or [`help wanted`](https://github.com/charliebrock2004/tickwright/labels/help%20wanted), or see the [roadmap](ROADMAP.md). Questions and ideas go to [Discussions](https://github.com/charliebrock2004/tickwright/discussions). Please read the [code of conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [`SECURITY.md`](SECURITY.md).
 
 ## Licence
 

@@ -1,0 +1,16 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Built something with Tickwright? Share it. Only post projects you are involved in or have permission to share.
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you build?
+      description: Links, screenshots, and which Tickwright parts you used.
+    validations:
+      required: true
+  - type: textarea
+    id: feedback
+    attributes:
+      label: What worked well, and what got in the way?

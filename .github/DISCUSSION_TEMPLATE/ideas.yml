@@ -1,0 +1,25 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ideas start here; once one is agreed and scoped, a maintainer turns it into an issue. Check the ROADMAP first.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is hard to do with Tickwright today? Describe the situation in your game or tool.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach
+      description: API sketch, alternatives considered, and whether it belongs in the core packages or a separate one.
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you like to work on it?
+      options:
+        - "Yes"
+        - "Maybe, with guidance"
+        - "No"
