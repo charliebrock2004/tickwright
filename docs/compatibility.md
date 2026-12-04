@@ -4,7 +4,7 @@
 
 | Consumer | Status |
 | --- | --- |
-| .NET 8 (`net8.0` build) | Built and tested in CI |
+| .NET 8 (`net8.0` build) | Built and tested in CI on Linux, Windows and macOS |
 | .NET Core 3.0+, .NET 5/6/7 | Through the `netstandard2.1` build; not tested separately in CI |
 | .NET Framework (any version) | Not supported: .NET Framework does not implement .NET Standard 2.1 |
 | Unity 2021.2+ / Unity 6 | `netstandard2.1` + C# 9 by design; not yet verified in an editor (see [Unity guide](guides/unity.md)) |
