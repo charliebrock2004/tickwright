@@ -4,6 +4,10 @@ All notable changes are recorded here. The format follows [Keep a Changelog](htt
 
 ## [Unreleased]
 
+### Added
+
+- `StateHasher.Add(Vector3)` and `StateHasher.Add(Quaternion)` hash the components in X, Y, Z (then W) order with the same NaN and signed-zero handling as `Add(float)`.
+
 ## [0.1.0-preview.1] - not yet released
 
 First preview, extracted from the Veyrmarch game's engine-independent simulation layer and generalised.

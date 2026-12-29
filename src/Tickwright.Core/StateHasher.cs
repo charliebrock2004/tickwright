@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 
 namespace Tickwright
 {
@@ -54,6 +55,12 @@ namespace Tickwright
                 value = 0f;
             return AddBits(unchecked((ulong)(uint)BitConverter.SingleToInt32Bits(value)));
         }
+
+        /// <summary>Adds X, Y and Z in order, using <see cref="Add(float)"/> for each component.</summary>
+        public StateHasher Add(Vector3 value) => Add(value.X).Add(value.Y).Add(value.Z);
+
+        /// <summary>Adds X, Y, Z and W in order, using <see cref="Add(float)"/> for each component.</summary>
+        public StateHasher Add(Quaternion value) => Add(value.X).Add(value.Y).Add(value.Z).Add(value.W);
 
         /// <summary>Adds a double by its bit pattern (NaN and -0 canonicalised).</summary>
         public StateHasher Add(double value)

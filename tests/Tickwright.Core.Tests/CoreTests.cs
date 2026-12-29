@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Tickwright.Core.Tests;
 
 public class TickRateTests
@@ -307,6 +309,33 @@ public class StateHasherTests
         Assert.Equal(new StateHasher().Add(float.NaN).Value, new StateHasher().Add(otherNaN).Value);
         double otherDoubleNaN = BitConverter.Int64BitsToDouble(unchecked((long)0xFFF8000000000001UL));
         Assert.Equal(new StateHasher().Add(double.NaN).Value, new StateHasher().Add(otherDoubleNaN).Value);
+    }
+
+    [Fact]
+    public void VectorUsesXyzOrder()
+    {
+        var v = new Vector3(1.25f, -2f, 3.5f);
+        var expected = new StateHasher().Add(v.X).Add(v.Y).Add(v.Z);
+        Assert.Equal(expected.Value, new StateHasher().Add(v).Value);
+    }
+
+    [Fact]
+    public void QuaternionUsesXyzwOrder()
+    {
+        var q = new Quaternion(1.25f, -2f, 3.5f, -4.75f);
+        var expected = new StateHasher().Add(q.X).Add(q.Y).Add(q.Z).Add(q.W);
+        Assert.Equal(expected.Value, new StateHasher().Add(q).Value);
+    }
+
+    [Fact]
+    public void VectorAndQuaternionUseScalarFloatCanonicalisation()
+    {
+        float otherNaN = BitConverter.Int32BitsToSingle(unchecked((int)0xFFC00001));
+        var a = new Vector3(-0f, float.NaN, 1f);
+        var b = new Vector3(0f, otherNaN, 1f);
+        Assert.Equal(new StateHasher().Add(a).Value, new StateHasher().Add(b).Value);
+        Assert.Equal(new StateHasher().Add(new Quaternion(a, -0f)).Value,
+            new StateHasher().Add(new Quaternion(b, 0f)).Value);
     }
 
     [Fact]
