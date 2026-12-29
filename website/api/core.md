@@ -401,6 +401,22 @@ public ulong Value { get; }
 
 The hash of everything added so far.
 
+### Add(Quaternion)
+
+```csharp
+public StateHasher Add(Quaternion value)
+```
+
+Adds X, Y, Z and W in order, using [`StateHasher.Add`](./core#statehasher) for each component.
+
+### Add(Vector3)
+
+```csharp
+public StateHasher Add(Vector3 value)
+```
+
+Adds X, Y and Z in order, using [`StateHasher.Add`](./core#statehasher) for each component.
+
 ### Add(bool)
 
 ```csharp
